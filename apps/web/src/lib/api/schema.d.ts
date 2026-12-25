@@ -1715,7 +1715,7 @@ export interface components {
              * @description The instance's Odoo version, as recorded when the backup was queued. Null for some backups from before T-124
              * @enum {string|null}
              */
-            odooVersion: "16.0" | "17.0" | "18.0" | "19.0" | null;
+            odooVersion: "16.0" | "17.0" | "18.0" | "19.0" | "20.0" | null;
             /** @enum {string} */
             status: "queued" | "running" | "success" | "failed";
             /** Format: uuid */
@@ -1802,7 +1802,7 @@ export interface components {
              * @description Its Odoo version, which the new instance runs. Null only for an old backup whose instance is removed: POST /instances must then name one in odooVersion, which the run checks once the backup's database is unpacked
              * @enum {string|null}
              */
-            odooVersion: "16.0" | "17.0" | "18.0" | "19.0" | null;
+            odooVersion: "16.0" | "17.0" | "18.0" | "19.0" | "20.0" | null;
             /** @description false: database only. The new instance starts with an empty filestore: attachments will be missing */
             filestore: boolean;
             /** @description false: a backup from before T-124, which recorded nothing. Its instance's version, repositories at their deployed commits and settings are taken as they are now, if it still exists; else nothing */
@@ -2374,7 +2374,7 @@ export interface components {
             serverId: string;
             serverName: string;
             /** @enum {string} */
-            odooVersion: "16.0" | "17.0" | "18.0" | "19.0";
+            odooVersion: "16.0" | "17.0" | "18.0" | "19.0" | "20.0";
             /** @description The main domain when it isn't <name>.<the team's base domain>, else null */
             domain: string | null;
             /**
@@ -2427,7 +2427,7 @@ export interface components {
              * @description Never changes. Required, except with backupId, whose Odoo version it is: one that names another is 400. A backup that says none (GET …/backups/:backupId/instance has odooVersion null) needs it
              * @enum {string}
              */
-            odooVersion?: "16.0" | "17.0" | "18.0" | "19.0";
+            odooVersion?: "16.0" | "17.0" | "18.0" | "19.0" | "20.0";
             /**
              * Format: uuid
              * @description Start from one of the team's successful backups instead of a new database (decision 0015): its database and filestore, its repositories at its commits, and its odoo.conf lines and requirements.txt. Not with language, country or demo (400): its users and data are the backup's, and no admin password is made. Neutralized, its mail caught, unless production
@@ -2559,7 +2559,7 @@ export interface components {
             serverId: string;
             serverName: string;
             /** @enum {string} */
-            odooVersion: "16.0" | "17.0" | "18.0" | "19.0";
+            odooVersion: "16.0" | "17.0" | "18.0" | "19.0" | "20.0";
             /** @description The main domain when it isn't <name>.<the team's base domain>, else null */
             domain: string | null;
             /**

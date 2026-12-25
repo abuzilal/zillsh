@@ -32,6 +32,7 @@ export const PYTHON_VERSIONS: Record<OdooVersion, '3.10' | '3.12'> = {
   '17.0': '3.10',
   '18.0': '3.12',
   '19.0': '3.12',
+  '20.0': '3.12',
 };
 
 /**

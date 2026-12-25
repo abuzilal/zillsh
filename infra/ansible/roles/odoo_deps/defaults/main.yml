@@ -6,6 +6,7 @@ odoo_deps_python_versions:
   "17.0": "3.10"
   "18.0": "3.12"
   "19.0": "3.12"
+  "20.0": "3.12"
 
 # Installed by uv as root: readable by everyone, writable by root only.
 odoo_deps_python_dir: /opt/zill/python

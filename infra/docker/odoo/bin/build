@@ -15,7 +15,7 @@ from common import INPUT, RELEASE, RELEASE_FILE, RELEASES, VENV_PYTHON, Failed, 
 # What each Odoo version needs, as the servers have it. Change both together:
 # infra/ansible/roles/odoo_deps/defaults/main.yml has the Python versions,
 # infra/ansible/roles/odoo_instance/defaults/main.yml the rest, and why.
-PYTHONS = {"16.0": "3.10", "17.0": "3.10", "18.0": "3.12", "19.0": "3.12"}
+PYTHONS = {"16.0": "3.10", "17.0": "3.10", "18.0": "3.12", "19.0": "3.12", "20.0": "3.12"}
 BUILD_CONSTRAINTS = {"16.0": ["Cython==3.0.0rc2"], "17.0": ["Cython==3.0.0rc2"]}
 RUNTIME_REQUIREMENTS = {"16.0": ["setuptools<82"], "17.0": ["setuptools<82"]}
 # For this image's GCC 15.

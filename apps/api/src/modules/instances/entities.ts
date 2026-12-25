@@ -16,7 +16,7 @@ import { Run, Server } from '../servers/entities.js';
 import { Team } from '../teams/entities.js';
 import { User } from '../users/user.entity.js';
 
-export const ODOO_VERSIONS = ['16.0', '17.0', '18.0', '19.0'] as const;
+export const ODOO_VERSIONS = ['16.0', '17.0', '18.0', '19.0', '20.0'] as const;
 export type OdooVersion = (typeof ODOO_VERSIONS)[number];
 
 /**

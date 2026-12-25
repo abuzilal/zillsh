@@ -39,6 +39,7 @@ const SERVER_WIDE_DEFAULTS: Record<OdooVersion, string> = {
   '17.0': 'base,web',
   '18.0': 'base,web',
   '19.0': 'base,rpc,web',
+  '20.0': 'base,rpc,web',
 };
 
 /**

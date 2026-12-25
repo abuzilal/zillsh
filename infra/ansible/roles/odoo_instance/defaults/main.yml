@@ -117,6 +117,7 @@ odoo_instance_server_wide_defaults:
   "17.0": base,web
   "18.0": base,web
   "19.0": base,rpc,web
+  "20.0": base,rpc,web
 # With login links: the instance's own server_wide_modules, or Odoo's when it sets none
 # (or an empty one, as Odoo reads it), with zillsh_login once, in one line in Zillsh's
 # place, as workers is.

@@ -27,7 +27,7 @@ type Created = components["schemas"]["CreatedInstanceDto"];
 type OdooVersion = NewInstance["odooVersion"];
 type ServerChoice = Pick<components["schemas"]["ServerSummaryDto"], "id" | "name" | "kind">;
 
-const odooVersions: OdooVersion[] = ["19.0", "18.0", "17.0", "16.0"];
+const odooVersions: OdooVersion[] = ["20.0", "19.0", "18.0", "17.0", "16.0"];
 const fields = [
   "name",
   "serverId",
