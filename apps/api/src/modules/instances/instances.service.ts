@@ -83,6 +83,7 @@ const SIZES_SHOWN_DAYS = 30;
  * on the branch named after its Odoo version.
  */
 export const DEFAULT_REPOSITORIES = [
+  'https://github.com/frontware/odoo-cloud.git',
   'https://github.com/odoomates/odooapps.git',
   'https://github.com/oca/account-financial-report.git',
   'https://github.com/oca/account-payment.git',
