@@ -84,9 +84,9 @@ const SIZES_SHOWN_DAYS = 30;
  */
 export const DEFAULT_REPOSITORIES = [
   'https://github.com/odoomates/odooapps.git',
-  'https://github.com/oca/web.git',
-  'https://github.com/oca/website.git',
   'https://github.com/oca/account-financial-report.git',
+  'https://github.com/oca/account-payment.git',
+  'https://github.com/oca/expense.git',
   'https://github.com/oca/l10n-thailand.git',
   'https://github.com/oca/openupgrade.git',
   'https://github.com/oca/partner-contact.git',
@@ -96,6 +96,8 @@ export const DEFAULT_REPOSITORIES = [
   'https://github.com/oca/server-ux.git',
   'https://github.com/oca/server-brand.git',
   'https://github.com/oca/stock-logistics-reporting.git',
+  'https://github.com/oca/web.git',
+  'https://github.com/oca/website.git',
 ];
 
 /**
