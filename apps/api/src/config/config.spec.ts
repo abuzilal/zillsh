@@ -21,6 +21,7 @@ describe('loadConfig', () => {
       activityRecheckMs: 60_000,
       mode: 'development',
       updateCheck: true,
+      defaultRepositories: true,
       cloudflareApiUrl: 'https://api.cloudflare.com/client/v4',
       hetznerApiUrl: 'https://api.hetzner.cloud/v1',
       digitaloceanApiUrl: 'https://api.digitalocean.com/v2',

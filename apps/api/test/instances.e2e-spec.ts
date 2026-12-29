@@ -7,6 +7,7 @@ import { SecretBox } from '../src/modules/secrets/secret-box.js';
 import { createTestApp, resetDatabase, sessionCookie } from './app.js';
 import { SETUP_TOKEN } from './test-env.js';
 import { fixture } from './testserver.js';
+import { DEFAULT_REPOSITORIES } from '../src/modules/instances/instances.service.js';
 
 // Workers are off in tests (test-env.ts), so queued jobs stay queued.
 const password = 'a long enough password';
@@ -1296,5 +1297,25 @@ describe('instances, repositories, updates and the push webhook', () => {
       .set('Cookie', owner)
       .send({})
       .expect(202);
+  });
+
+  it('starts a new instance with the default repositories, on its Odoo version', async () => {
+    vi.stubEnv('ZILL_DEFAULT_REPOSITORIES', 'on');
+    const { body } = await create({
+      name: 'defaults',
+      odooVersion: '18.0',
+    }).expect(201);
+    vi.unstubAllEnvs();
+    const res = await request(ctx.http)
+      .get(api(`/${body.instance.id}/repositories`))
+      .set('Cookie', owner)
+      .expect(200);
+    expect(
+      res.body.map((r: Repo & { url: string; branch: string }) => [
+        r.position,
+        r.url,
+        r.branch,
+      ]),
+    ).toEqual(DEFAULT_REPOSITORIES.map((url, i) => [i + 1, url, '18.0']));
   });
 });

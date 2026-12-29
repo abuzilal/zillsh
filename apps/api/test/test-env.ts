@@ -26,5 +26,7 @@ export const testEnv = (env: NodeJS.ProcessEnv): Record<string, string> =>
       // Open event streams re-check membership every second (introduced by T-040).
       ACTIVITY_RECHECK_MS: '1000',
       ZILL_SETUP_TOKEN: SETUP_TOKEN,
+      // New instances start without repositories; the test of the defaults turns them on.
+      ZILL_DEFAULT_REPOSITORIES: 'off',
     }).filter((entry): entry is [string, string] => entry[1] !== undefined),
   );

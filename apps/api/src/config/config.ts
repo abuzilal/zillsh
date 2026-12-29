@@ -62,6 +62,8 @@ export interface ApiConfig {
    * Never logged or echoed whole: it may hold credentials.
    */
   repoUrl?: string;
+  /** False when ZILL_DEFAULT_REPOSITORIES is off: new instances start empty. */
+  defaultRepositories: boolean;
   /** False when ZILL_UPDATE_CHECK is off: no daily check for a newer release. */
   updateCheck: boolean;
   /**
@@ -161,6 +163,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   if (updateCheck !== 'on' && updateCheck !== 'off')
     errors.push('ZILL_UPDATE_CHECK must be on or off');
 
+  const defaultRepositories = env.ZILL_DEFAULT_REPOSITORIES || 'on';
+  if (defaultRepositories !== 'on' && defaultRepositories !== 'off')
+    errors.push('ZILL_DEFAULT_REPOSITORIES must be on or off');
+
   // Empty is unset. Never echoed, as every URL here.
   const apiUrl = (name: string, fallback: string) => {
     const value = (env[name] || fallback).replace(/\/+$/, '');
@@ -199,6 +205,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     updateDir,
     repoUrl,
     updateCheck: updateCheck === 'on',
+    defaultRepositories: defaultRepositories === 'on',
     cloudflareApiUrl,
     hetznerApiUrl,
     digitaloceanApiUrl,

@@ -78,6 +78,16 @@ const DEFAULT_VOLUME_GB = 10;
 /** The Database tab's chart: today and the 29 days before. */
 const SIZES_SHOWN_DAYS = 30;
 
+/**
+ * Public repositories a new instance starts with, in addons path order, each
+ * on the branch named after its Odoo version.
+ */
+export const DEFAULT_REPOSITORIES = [
+  'https://github.com/odoomates/odooapps.git',
+  'https://github.com/oca/web.git',
+  'https://github.com/oca/website.git',
+];
+
 /** Postgres's unique violation, for races the checks before it lost. */
 const isUniqueViolation = (error: unknown) =>
   (error as { driverError?: { code?: string } }).driverError?.code === '23505';
@@ -179,6 +189,12 @@ export class InstancesService {
     const from = input.backupId ? await this.fromBackup(teamId, input) : null;
     const odooVersion = from?.odooVersion ?? input.odooVersion;
     if (!odooVersion) throw new BadRequestException('odooVersion is required');
+    // Not from a backup, which brings its own repositories. The keys are made
+    // here: ssh-keygen stays out of the transaction.
+    const defaults: { url: string; key: KeyPair }[] = [];
+    if (!from && loadConfig().defaultRepositories)
+      for (const url of DEFAULT_REPOSITORIES)
+        defaults.push({ url, key: await this.ssh.generateKeyPair() });
     let inserted: Inserted;
     try {
       inserted = await this.dataSource.transaction(async (manager) => {
@@ -244,6 +260,7 @@ export class InstancesService {
           main: true,
         });
         if (from) await this.bringFromBackup(manager, instance, from, userId);
+        await this.attachDefaults(manager, instance, defaults);
         return this.updates.insert(manager, instance, {
           trigger: 'create',
           upgrade: 'none',
@@ -268,6 +285,31 @@ export class InstancesService {
         .filter((r) => r.missing)
         .map(toBackupRepository),
     };
+  }
+
+  private async attachDefaults(
+    manager: EntityManager,
+    instance: Instance,
+    defaults: { url: string; key: KeyPair }[],
+  ) {
+    for (const [index, { url, key }] of defaults.entries()) {
+      let id = newId();
+      while (await manager.existsBy(Repository, { id })) id = newId();
+      await manager.insert(Repository, {
+        id,
+        instanceId: instance.id,
+        position: index + 1,
+        kind: 'addons',
+        url,
+        branch: instance.odooVersion,
+        deployPublicKey: key.publicKey,
+        deployPrivateKey: this.secrets.encrypt(key.privateKey),
+        webhookSecret: this.secrets.encrypt(randomBytes(32).toString('hex')),
+        // Third-party repositories: there is no webhook to add to them.
+        updateOnPush: false,
+        submoduleKeyIds: [],
+      });
+    }
   }
 
   /**
