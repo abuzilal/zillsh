@@ -86,6 +86,16 @@ export const DEFAULT_REPOSITORIES = [
   'https://github.com/odoomates/odooapps.git',
   'https://github.com/oca/web.git',
   'https://github.com/oca/website.git',
+  'https://github.com/oca/account-financial-report.git',
+  'https://github.com/oca/l10n-thailand.git',
+  'https://github.com/oca/openupgrade.git',
+  'https://github.com/oca/partner-contact.git',
+  'https://github.com/oca/purchase-workflow.git',
+  'https://github.com/oca/reporting-engine.git',
+  'https://github.com/oca/server-tools.git',
+  'https://github.com/oca/server-ux.git',
+  'https://github.com/oca/server-brand.git',
+  'https://github.com/oca/stock-logistics-reporting.git',
 ];
 
 /** Postgres's unique violation, for races the checks before it lost. */
