@@ -9,6 +9,8 @@
     name:
       - build-essential
       - libpq-dev
+      - libcairo2-dev
+      - pkg-config
       - libldap-dev
       - libsasl2-dev
       - libxml2-dev

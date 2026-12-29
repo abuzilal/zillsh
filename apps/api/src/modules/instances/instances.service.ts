@@ -98,6 +98,34 @@ export const DEFAULT_REPOSITORIES = [
   'https://github.com/oca/stock-logistics-reporting.git',
 ];
 
+/**
+ * The Python requirements a new instance starts with. They become its
+ * requirements settings, so they can be edited there like any others.
+ */
+export const DEFAULT_REQUIREMENTS = [
+  'dropbox',
+  'pyncclient',
+  'nextcloud-api-wrapper',
+  'boto3',
+  'paramiko',
+  'azure-storage-blob',
+  'google-cloud-storage',
+  'webdavclient3',
+  'openpyxl',
+  'ofxparse',
+  'qifparse',
+  'wheel',
+  'reportlab',
+  'pycairo',
+  'rlPyCairo',
+  'tldextract',
+  'dnspython',
+  'ansi2html',
+  'pyyaml',
+  'giturlparse==0.12.0',
+  'pysftp',
+];
+
 /** Postgres's unique violation, for races the checks before it lost. */
 const isUniqueViolation = (error: unknown) =>
   (error as { driverError?: { code?: string } }).driverError?.code === '23505';
@@ -271,6 +299,14 @@ export class InstancesService {
         });
         if (from) await this.bringFromBackup(manager, instance, from, userId);
         await this.attachDefaults(manager, instance, defaults);
+        if (!from && loadConfig().defaultRepositories)
+          await manager.insert(SettingsVersion, {
+            instanceId: instance.id,
+            kind: 'requirements',
+            text: DEFAULT_REQUIREMENTS.join('\n') + '\n',
+            status: 'applied',
+            createdBy: userId,
+          });
         return this.updates.insert(manager, instance, {
           trigger: 'create',
           upgrade: 'none',

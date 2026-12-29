@@ -7,7 +7,10 @@ import { SecretBox } from '../src/modules/secrets/secret-box.js';
 import { createTestApp, resetDatabase, sessionCookie } from './app.js';
 import { SETUP_TOKEN } from './test-env.js';
 import { fixture } from './testserver.js';
-import { DEFAULT_REPOSITORIES } from '../src/modules/instances/instances.service.js';
+import {
+  DEFAULT_REPOSITORIES,
+  DEFAULT_REQUIREMENTS,
+} from '../src/modules/instances/instances.service.js';
 
 // Workers are off in tests (test-env.ts), so queued jobs stay queued.
 const password = 'a long enough password';
@@ -1317,5 +1320,14 @@ describe('instances, repositories, updates and the push webhook', () => {
         r.branch,
       ]),
     ).toEqual(DEFAULT_REPOSITORIES.map((url, i) => [i + 1, url, '18.0']));
+    const [settings] = await ctx.dataSource.query(
+      `SELECT text, status FROM settings_versions
+       WHERE instance_id = $1 AND kind = 'requirements'`,
+      [body.instance.id],
+    );
+    expect(settings).toEqual({
+      text: `${DEFAULT_REQUIREMENTS.join('\n')}\n`,
+      status: 'applied',
+    });
   });
 });

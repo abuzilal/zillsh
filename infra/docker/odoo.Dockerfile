@@ -66,7 +66,7 @@ FROM ubuntu:resolute-20261123 AS runtime
 # less is for people, in the web shell: psql and git page through it.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      build-essential libpq-dev libldap-dev libsasl2-dev libxml2-dev libxslt1-dev libjpeg-dev libtiff-dev \
+      build-essential libcairo2-dev pkg-config libpq-dev libldap-dev libsasl2-dev libxml2-dev libxslt1-dev libjpeg-dev libtiff-dev \
       libopenjp2-7-dev zlib1g-dev libfreetype-dev liblcms2-dev libwebp-dev libharfbuzz-dev libfribidi-dev libxcb1-dev \
       git fonts-dejavu-core fonts-noto-cjk \
       ca-certificates less nginx openssh-client postgresql-client-18 tzdata zstd \
