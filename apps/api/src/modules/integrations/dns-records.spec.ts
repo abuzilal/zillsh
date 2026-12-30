@@ -35,7 +35,7 @@ describe('DNS records', () => {
   it('adds a record when the name has none', async () => {
     const { writes, options } = cloudflare([]);
     await addRecord(input, 't', options, log);
-    expect(writes).toHaveLength(2);
+    expect(writes).toHaveLength(1);
     expect(writes[0].body).toMatchObject({
       type: 'A',
       name: input.name,
@@ -43,7 +43,6 @@ describe('DNS records', () => {
       proxied: true,
       comment: recordComment('abc'),
     });
-    expect(writes[1].body).toMatchObject({ type: 'AAAA' });
   });
 
   it('leaves an existing record alone', async () => {

@@ -68,8 +68,9 @@ export async function serverAddresses(
 }
 
 /**
- * Adds an A or AAAA record of `name` for each address, unless the name has an
- * address record pointing anywhere else.
+ * Adds an A record of `name` for each IPv4 address (AAAA only for a server
+ * without one: the proxy serves IPv6 visitors), unless the name has an address
+ * record pointing anywhere else.
  */
 export async function addRecord(
   {
@@ -96,7 +97,9 @@ export async function addRecord(
     return;
   }
   const have = new Set(existing.map((r) => canonical(r.content)));
-  for (const content of targets.filter((t) => !have.has(canonical(t)))) {
+  const ipv4 = targets.filter((t) => isIPv4(t));
+  const added = ipv4.length ? ipv4 : targets;
+  for (const content of added.filter((t) => !have.has(canonical(t)))) {
     const type = isIPv4(content) ? 'A' : 'AAAA';
     await createRecord(
       id,
