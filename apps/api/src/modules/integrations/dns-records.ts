@@ -1,7 +1,7 @@
 // The DNS record of an instance's host name, in the team's Cloudflare zone:
-// added before its first deploy, deleted with it. Only records Zillsh added,
-// marked by their comment, are ever deleted. A failure is logged and never
-// fails the run.
+// added before its first deploy, deleted with it. Deleted are the records
+// Zillsh added, marked by their comment, and those of the host name that point
+// to the server. A failure is logged and never fails the run.
 import { Injectable } from '@nestjs/common';
 import { isIPv4, isIPv6 } from 'node:net';
 import { DataSource } from 'typeorm';
@@ -72,24 +72,49 @@ export async function addRecord(
   );
 }
 
-/** Deletes the records addRecord made for the instance, in every zone. */
+/**
+ * Deletes the records addRecord made for the instance, in every zone, and any
+ * address record of its host name that points to its server, whoever made it.
+ */
 export async function removeRecords(
-  instanceId: string,
+  {
+    name,
+    target,
+    instanceId,
+  }: Record<'name' | 'instanceId', string> & {
+    target: string | null;
+  },
   token: string,
   options: CloudflareOptions,
   log: Log,
 ): Promise<void> {
   const comment = recordComment(instanceId);
-  for (const zone of await listZones(token, options)) {
+  const zones = await listZones(token, options);
+  const own = zoneOf(name, zones);
+  for (const zone of zones) {
     const id = await zoneId(zone, token, options);
     if (!id) continue;
-    const records = await listRecords(
-      id,
-      { 'comment.exact': comment },
-      token,
-      options,
+    const found = new Map(
+      (await listRecords(id, { 'comment.exact': comment }, token, options))
+        .filter((r) => r.comment === comment)
+        .map((r) => [r.id, r]),
     );
-    for (const record of records.filter((r) => r.comment === comment)) {
+    if (zone === own)
+      for (const r of await listRecords(
+        id,
+        { 'name.exact': name },
+        token,
+        options,
+      )) {
+        if (r.name !== name || !['A', 'AAAA', 'CNAME'].includes(r.type))
+          continue;
+        if (r.content === target) found.set(r.id, r);
+        else if (!found.has(r.id))
+          await log(
+            `Zillsh: the DNS record ${name} ${r.type} ${r.content} points elsewhere: kept.`,
+          );
+      }
+    for (const record of found.values()) {
       await deleteRecord(id, record.id, token, options);
       await log(`Zillsh: deleted the DNS record ${record.name} in Cloudflare.`);
     }
@@ -121,10 +146,14 @@ export class DnsRecords {
     );
   }
 
-  async remove(teamId: string, instanceId: string, log: Log): Promise<void> {
+  async remove(
+    teamId: string,
+    record: Parameters<typeof removeRecords>[0],
+    log: Log,
+  ): Promise<void> {
     const token = await this.token(teamId);
     if (!token) return;
-    await removeRecords(instanceId, token, this.options, log).catch(
+    await removeRecords(record, token, this.options, log).catch(
       (error: unknown) =>
         log(`Zillsh: its DNS records were not deleted (${why(error)}).`),
     );

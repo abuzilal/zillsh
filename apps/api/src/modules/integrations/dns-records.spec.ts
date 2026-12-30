@@ -47,14 +47,28 @@ describe('DNS records', () => {
     expect(writes).toEqual([]);
   });
 
-  it('deletes only the records it added for the instance', async () => {
+  it('deletes its own records and those pointing to the server', async () => {
     const { writes, options } = cloudflare([
       { id: 'mine', name: input.name, comment: recordComment('abc') },
-      { id: 'other', name: input.name, comment: null },
+      {
+        id: 'byhand',
+        type: 'A',
+        name: input.name,
+        content: input.target,
+        comment: null,
+      },
+      {
+        id: 'other',
+        type: 'A',
+        name: input.name,
+        content: '198.51.100.1',
+        comment: null,
+      },
     ]);
-    await removeRecords('abc', 't', options, log);
+    await removeRecords(input, 't', options, log);
     expect(writes.map((w) => [w.method, w.url])).toEqual([
       ['DELETE', 'http://cf/zones/z1/dns_records/mine'],
+      ['DELETE', 'http://cf/zones/z1/dns_records/byhand'],
     ]);
   });
 });

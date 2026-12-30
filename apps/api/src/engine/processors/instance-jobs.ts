@@ -566,7 +566,12 @@ export class InstanceRemove {
     }
     if (kept.length)
       await note(`${instance.name} removed: ${kept.join('; ')}.`);
-    await this.dnsRecords.remove(teamId, instance.id, (line) =>
+    const dnsRecord = {
+      name: instance.hostname,
+      target: server.host,
+      instanceId: instance.id,
+    };
+    await this.dnsRecords.remove(teamId, dnsRecord, (line) =>
       this.dataSource.query('UPDATE runs SET log = log || $2 WHERE id = $1', [
         runId,
         `${line}\n`,
