@@ -87,7 +87,7 @@ export const DEFAULT_REPOSITORIES = [
   'https://github.com/odoomates/odooapps.git',
   'https://github.com/oca/account-financial-report.git',
   'https://github.com/oca/account-payment.git',
-  'https://github.com/oca/expense.git',
+  'https://github.com/oca/hr-expense.git',
   'https://github.com/oca/l10n-thailand.git',
   'https://github.com/oca/openupgrade.git',
   'https://github.com/oca/partner-contact.git',
