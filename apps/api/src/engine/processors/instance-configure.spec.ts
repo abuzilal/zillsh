@@ -271,7 +271,7 @@ describe('instance settings files on the server', () => {
         pending: null,
         lastFailed: null,
       });
-      expect((await file(id, 'odoo-conf')).managed).toMatch(/^workers = 0$/m);
+      expect((await file(id, 'odoo-conf')).managed).toMatch(/^workers = 2$/m);
 
       // Criterion 3: workers = 2 with comments applies, and the file on the
       // server holds the comments. smtp_* stays stored but out of the file

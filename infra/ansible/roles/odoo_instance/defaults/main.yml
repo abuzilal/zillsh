@@ -84,12 +84,12 @@ odoo_instance_submodule_keys_dir: "{{ odoo_instance_home }}/.ssh/submodules"
 # The instance's settings, from instance_deploy or instance_configure, checked by
 # check_settings.yml: its own odoo.conf lines and its Python requirements, as text.
 odoo_instance_conf_lines: "{{ zill_odoo_conf | odoo_instance_lines }}"
-# A workers line replaces Zillsh's workers = 0 in place, so it is left out of the
+# A workers line replaces Zillsh's workers = 2 in place, so it is left out of the
 # instance's lines below Zillsh's: Odoo refuses a key set twice. With login links, a
 # server_wide_modules line is merged into Zillsh's the same way.
 odoo_instance_conf_workers: >-
   {{ odoo_instance_conf_lines | select('match', '^workers[ \t]*=') | map('regex_replace', '^workers[ \t]*=', '')
-     | map('trim') | first | default('0') }}
+     | map('trim') | first | default('2') }}
 odoo_instance_conf_own_lines: >-
   {{ odoo_instance_conf_lines
      | reject('match', '^(workers' ~ ('|server_wide_modules' if odoo_instance_login_lines else '') ~ ')[ \t]*=') | list }}
