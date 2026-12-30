@@ -36,6 +36,8 @@ services:
       # off: no daily check for a newer release (T-100).
       ZILL_UPDATE_CHECK: ${ZILL_UPDATE_CHECK:-on}
       ZILL_DEFAULT_REPOSITORIES: ${ZILL_DEFAULT_REPOSITORIES:-on}
+      ZILL_DNS_IPV4: ${ZILL_DNS_IPV4:-}
+      ZILL_DNS_IPV6: ${ZILL_DNS_IPV6:-}
     volumes:
       - /var/lib/zillsh/update:/var/lib/zillsh/update
     # The folder is root's and the host's zillsh group's: the API joins that group

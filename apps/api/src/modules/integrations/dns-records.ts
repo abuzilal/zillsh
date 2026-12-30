@@ -3,9 +3,11 @@
 // Zillsh added, marked by their comment, and those of the host name that point
 // to the server. A failure is logged and never fails the run.
 import { Injectable } from '@nestjs/common';
-import { isIPv4, isIPv6 } from 'node:net';
+import { lookup } from 'node:dns/promises';
+import { isIP, isIPv4 } from 'node:net';
 import { DataSource } from 'typeorm';
 import { loadConfig } from '../../config/config.js';
+import { isPrivateAddress } from '../monitoring/targets.js';
 import { SecretBox } from '../secrets/secret-box.js';
 import {
   CloudflareError,
@@ -28,13 +30,53 @@ export const recordComment = (instanceId: string) =>
 const why = (error: unknown) =>
   error instanceof CloudflareError ? error.message : NO_ANSWER;
 
-/** Adds `name`, pointing to the server, unless the name already has an address record. */
+export interface DnsServer {
+  host: string | null;
+  thisServer: boolean;
+}
+
+/** This server's public addresses, for a server whose own aren't known. */
+export interface Defaults {
+  ipv4: string;
+  ipv6: string;
+}
+
+const resolveAll = async (host: string) =>
+  (await lookup(host, { all: true })).map((a) => a.address);
+
+/** One spelling per address: Cloudflare may write an IPv6 one another way. */
+const canonical = (ip: string) =>
+  isIP(ip) === 6 ? new URL(`http://[${ip}]`).hostname.slice(1, -1) : ip;
+
+/**
+ * The public addresses a server's records point to: those of its host, or
+ * the defaults for this server and for a host without a public address.
+ */
+export async function serverAddresses(
+  { host, thisServer }: DnsServer,
+  { ipv4, ipv6 }: Defaults,
+  resolve: (host: string) => Promise<string[]> = resolveAll,
+): Promise<string[]> {
+  let found: string[] = [];
+  if (!thisServer && host)
+    found = (
+      isIP(host) ? [host] : await resolve(host).catch((): string[] => [])
+    ).filter((a) => !isPrivateAddress(a));
+  if (!found.length) return [ipv4, ipv6];
+  // This server, added by its IPv4 address: its IPv6 one goes with it.
+  return found.length === 1 && found[0] === ipv4 ? [ipv4, ipv6] : found;
+}
+
+/**
+ * Adds an A or AAAA record of `name` for each address, unless the name has an
+ * address record pointing anywhere else.
+ */
 export async function addRecord(
   {
     name,
-    target,
+    targets,
     instanceId,
-  }: Record<'name' | 'target' | 'instanceId', string>,
+  }: { name: string; targets: string[]; instanceId: string },
   token: string,
   options: CloudflareOptions,
   log: Log,
@@ -45,31 +87,35 @@ export async function addRecord(
   const existing = (
     await listRecords(id, { 'name.exact': name }, token, options)
   ).filter((r) => r.name === name && ['A', 'AAAA', 'CNAME'].includes(r.type));
-  if (existing.length) {
+  const wanted = new Set(targets.map(canonical));
+  if (existing.some((r) => !wanted.has(canonical(r.content)))) {
     const values = existing.map((r) => `${r.type} ${r.content}`).join(', ');
     await log(
       `Zillsh: ${name} already has a DNS record (${values}): left as it is.`,
     );
     return;
   }
-  const type = isIPv4(target) ? 'A' : isIPv6(target) ? 'AAAA' : 'CNAME';
-  await createRecord(
-    id,
-    {
-      type,
-      name,
-      content: target,
-      // DNS only: works whatever the zone's SSL mode and the name's depth.
-      proxied: false,
-      ttl: 1,
-      comment: recordComment(instanceId),
-    },
-    token,
-    options,
-  );
-  await log(
-    `Zillsh: added the DNS record ${name} ${type} ${target} in Cloudflare.`,
-  );
+  const have = new Set(existing.map((r) => canonical(r.content)));
+  for (const content of targets.filter((t) => !have.has(canonical(t)))) {
+    const type = isIPv4(content) ? 'A' : 'AAAA';
+    await createRecord(
+      id,
+      {
+        type,
+        name,
+        content,
+        // DNS only: works whatever the zone's SSL mode and the name's depth.
+        proxied: false,
+        ttl: 1,
+        comment: recordComment(instanceId),
+      },
+      token,
+      options,
+    );
+    await log(
+      `Zillsh: added the DNS record ${name} ${type} ${content} in Cloudflare.`,
+    );
+  }
 }
 
 /**
@@ -79,11 +125,9 @@ export async function addRecord(
 export async function removeRecords(
   {
     name,
-    target,
+    targets,
     instanceId,
-  }: Record<'name' | 'instanceId', string> & {
-    target: string | null;
-  },
+  }: { name: string; targets: string[]; instanceId: string },
   token: string,
   options: CloudflareOptions,
   log: Log,
@@ -108,7 +152,8 @@ export async function removeRecords(
       )) {
         if (r.name !== name || !['A', 'AAAA', 'CNAME'].includes(r.type))
           continue;
-        if (r.content === target) found.set(r.id, r);
+        if (targets.map(canonical).includes(canonical(r.content)))
+          found.set(r.id, r);
         else if (!found.has(r.id))
           await log(
             `Zillsh: the DNS record ${name} ${r.type} ${r.content} points elsewhere: kept.`,
@@ -121,10 +166,13 @@ export async function removeRecords(
   }
 }
 
+type Instance = { name: string; server: DnsServer; instanceId: string };
+
 @Injectable()
 export class DnsRecords {
+  private readonly config = loadConfig();
   private readonly options: CloudflareOptions = {
-    baseUrl: loadConfig().cloudflareApiUrl,
+    baseUrl: this.config.cloudflareApiUrl,
   };
 
   constructor(
@@ -132,30 +180,32 @@ export class DnsRecords {
     private readonly secrets: SecretBox,
   ) {}
 
-  async add(
-    teamId: string,
-    record: Record<'name' | 'target' | 'instanceId', string>,
-    log: Log,
-  ): Promise<void> {
-    const token = await this.token(teamId);
-    if (!token) return;
-    await addRecord(record, token, this.options, log).catch((error: unknown) =>
+  async add(teamId: string, instance: Instance, log: Log): Promise<void> {
+    await this.run(teamId, instance, addRecord, log, (error) =>
       log(
-        `Zillsh: the DNS record of ${record.name} was not added (${why(error)}).`,
+        `Zillsh: the DNS record of ${instance.name} was not added (${why(error)}).`,
       ),
     );
   }
 
-  async remove(
+  async remove(teamId: string, instance: Instance, log: Log): Promise<void> {
+    await this.run(teamId, instance, removeRecords, log, (error) =>
+      log(`Zillsh: its DNS records were not deleted (${why(error)}).`),
+    );
+  }
+
+  private async run(
     teamId: string,
-    record: Parameters<typeof removeRecords>[0],
+    { server, ...record }: Instance,
+    change: typeof addRecord,
     log: Log,
+    failed: (error: unknown) => unknown,
   ): Promise<void> {
     const token = await this.token(teamId);
     if (!token) return;
-    await removeRecords(record, token, this.options, log).catch(
-      (error: unknown) =>
-        log(`Zillsh: its DNS records were not deleted (${why(error)}).`),
+    const targets = await serverAddresses(server, this.config.dnsDefaults);
+    await change({ ...record, targets }, token, this.options, log).catch(
+      failed,
     );
   }
 

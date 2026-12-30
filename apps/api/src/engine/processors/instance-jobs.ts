@@ -247,16 +247,12 @@ export class InstanceUpdate {
       'instance_deploy',
       async (log) => {
         // Until the first deploy succeeds: the host name's DNS record.
-        if (
-          !instance.currentUpdateId &&
-          server.kind !== 'cluster' &&
-          server.host
-        )
+        if (!instance.currentUpdateId && server.kind !== 'cluster')
           await this.dnsRecords.add(
             team.id,
             {
               name: instance.hostname,
-              target: server.host,
+              server,
               instanceId: instance.id,
             },
             log,
@@ -568,7 +564,7 @@ export class InstanceRemove {
       await note(`${instance.name} removed: ${kept.join('; ')}.`);
     const dnsRecord = {
       name: instance.hostname,
-      target: server.host,
+      server,
       instanceId: instance.id,
     };
     await this.dnsRecords.remove(teamId, dnsRecord, (line) =>

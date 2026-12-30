@@ -1,6 +1,6 @@
 // The api's environment, validated once at startup.
 // The engine reads its own variables in src/engine/engine.config.ts.
-import { isIP } from 'node:net';
+import { isIP, isIPv4, isIPv6 } from 'node:net';
 import { isAbsolute } from 'node:path';
 import { HOST as HOST_NAME } from '../engine/ssh/rules.js';
 
@@ -72,6 +72,8 @@ export interface ApiConfig {
    * fakeapis service.
    */
   cloudflareApiUrl: string;
+  /** ZILL_DNS_IPV4 and ZILL_DNS_IPV6: this server's public addresses, for DNS records. */
+  dnsDefaults: { ipv4: string; ipv6: string };
   /**
    * Hetzner Cloud's API (ZILL_HETZNER_API_URL, decision 0012 M23), without a
    * trailing slash. Unset: Hetzner's own. Development points it at fakeapis.
@@ -180,6 +182,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     'ZILL_CLOUDFLARE_API_URL',
     CLOUDFLARE_API_URL,
   );
+  const dnsDefaults = {
+    ipv4: env.ZILL_DNS_IPV4 || '194.233.80.171',
+    ipv6: env.ZILL_DNS_IPV6 || '2407:3640:2068:734::1',
+  };
+  if (!isIPv4(dnsDefaults.ipv4))
+    errors.push('ZILL_DNS_IPV4 must be an IPv4 address');
+  if (!isIPv6(dnsDefaults.ipv6))
+    errors.push('ZILL_DNS_IPV6 must be an IPv6 address');
   const hetznerApiUrl = apiUrl('ZILL_HETZNER_API_URL', HETZNER_API_URL);
   const digitaloceanApiUrl = apiUrl(
     'ZILL_DIGITALOCEAN_API_URL',
@@ -207,6 +217,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     updateCheck: updateCheck === 'on',
     defaultRepositories: defaultRepositories === 'on',
     cloudflareApiUrl,
+    dnsDefaults,
     hetznerApiUrl,
     digitaloceanApiUrl,
     cluster,
