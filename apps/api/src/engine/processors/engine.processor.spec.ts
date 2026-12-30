@@ -422,6 +422,7 @@ describe('EngineProcessor', () => {
       stub('alerts'),
       stub('activity'),
       stub('instanceBackup'),
+      { remove: () => Promise.resolve() } as never,
     ).run({
       instanceId: c,
       runId,

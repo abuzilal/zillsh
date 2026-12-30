@@ -37,6 +37,7 @@ import { LoginKeys } from '../../modules/login-links/login-keys.js';
 import { loginReadyAfter } from '../../modules/login-links/rules.js';
 import { AlertsService } from '../../modules/monitoring/alerts.service.js';
 import { SecretBox } from '../../modules/secrets/secret-box.js';
+import { DnsRecords } from '../../modules/integrations/dns-records.js';
 import { Server } from '../../modules/servers/entities.js';
 import { chosenKeys } from '../../modules/submodule-keys/chosen-keys.js';
 import { Team } from '../../modules/teams/entities.js';
@@ -83,6 +84,7 @@ export class InstanceUpdate {
     private readonly challenges: DomainChallenges,
     private readonly loginKeys: LoginKeys,
     private readonly stores: BackupStores,
+    private readonly dnsRecords: DnsRecords,
   ) {}
 
   async run(job: InstanceUpdateJob): Promise<void> {
@@ -244,6 +246,21 @@ export class InstanceUpdate {
       server,
       'instance_deploy',
       async (log) => {
+        // Until the first deploy succeeds: the host name's DNS record.
+        if (
+          !instance.currentUpdateId &&
+          server.kind !== 'cluster' &&
+          server.host
+        )
+          await this.dnsRecords.add(
+            team.id,
+            {
+              name: instance.hostname,
+              target: server.host,
+              instanceId: instance.id,
+            },
+            log,
+          );
         // The zones now (decision 0012, M21); the token only in vars.json.
         // In the cluster, certificates aren't certbot's (decision 0017, point 20).
         const proof: RunChallenges =
@@ -449,6 +466,7 @@ export class InstanceRemove {
     private readonly alerts: AlertsService,
     private readonly activity: ActivityService,
     private readonly backups: InstanceBackup,
+    private readonly dnsRecords: DnsRecords,
   ) {}
 
   async run(job: InstanceRemoveJob): Promise<void> {
@@ -548,6 +566,12 @@ export class InstanceRemove {
     }
     if (kept.length)
       await note(`${instance.name} removed: ${kept.join('; ')}.`);
+    await this.dnsRecords.remove(teamId, instance.id, (line) =>
+      this.dataSource.query('UPDATE runs SET log = log || $2 WHERE id = $1', [
+        runId,
+        `${line}\n`,
+      ]),
+    );
     // Before the instance goes, while its backups still name it.
     let deleted = '';
     if (job.deleteBackups)

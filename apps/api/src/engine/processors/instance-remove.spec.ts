@@ -85,6 +85,7 @@ describe('InstanceRemove with choices', () => {
       { runFailed: vi.fn() } as unknown as AlertsService,
       activity as unknown as ActivityService,
       backups as unknown as InstanceBackup,
+      { remove: () => Promise.resolve() } as never,
     );
   });
 

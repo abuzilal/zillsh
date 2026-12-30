@@ -27,8 +27,8 @@ export interface CloudflareOptions {
   fetch?: typeof fetch;
 }
 
-/** One GET with the token, its JSON body, or a CloudflareError. */
-async function get(
+/** One request with the token, its JSON body, or a CloudflareError. */
+async function call(
   path: string,
   token: string,
   {
@@ -36,12 +36,17 @@ async function get(
     timeoutMs = CLOUDFLARE_TIMEOUT_MS,
     fetch: send = fetch,
   }: CloudflareOptions,
+  method = 'GET',
+  payload?: object,
 ): Promise<Record<string, unknown>> {
   let response: Response;
   let body: unknown;
   try {
     response = await send(`${baseUrl}${path}`, {
+      method,
+      ...(payload && { body: JSON.stringify(payload) }),
       headers: {
+        ...(payload && { 'Content-Type': 'application/json' }),
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
         'User-Agent': 'Zillsh',
@@ -67,6 +72,67 @@ async function get(
     throw new CloudflareError("Cloudflare's answer wasn't understood");
   if (answer.success !== true) throw new CloudflareError(REFUSED);
   return answer;
+}
+
+const get = (path: string, token: string, options: CloudflareOptions) =>
+  call(path, token, options);
+
+export interface DnsRecord {
+  id: string;
+  type: string;
+  name: string;
+  content: string;
+  comment?: string | null;
+}
+
+const listOf = <T>({ result }: Record<string, unknown>): T[] => {
+  if (!Array.isArray(result))
+    throw new CloudflareError("Cloudflare's answer wasn't understood");
+  return result as T[];
+};
+
+/** The id of a zone the token sees, or null. */
+export async function zoneId(
+  zone: string,
+  token: string,
+  options: CloudflareOptions,
+): Promise<string | null> {
+  const query = new URLSearchParams({ name: zone });
+  const zones = listOf<{ id: string; name: string }>(
+    await get(`/zones?${query}`, token, options),
+  );
+  return zones.find((z) => z.name.toLowerCase() === zone)?.id ?? null;
+}
+
+/** A zone's records matching the filter: the first 100. */
+export async function listRecords(
+  zone: string,
+  filter: Record<string, string>,
+  token: string,
+  options: CloudflareOptions,
+): Promise<DnsRecord[]> {
+  const query = new URLSearchParams({ ...filter, per_page: '100' });
+  return listOf(
+    await get(`/zones/${zone}/dns_records?${query}`, token, options),
+  );
+}
+
+export async function createRecord(
+  zone: string,
+  record: Omit<DnsRecord, 'id'> & { proxied: boolean; ttl: number },
+  token: string,
+  options: CloudflareOptions,
+): Promise<void> {
+  await call(`/zones/${zone}/dns_records`, token, options, 'POST', record);
+}
+
+export async function deleteRecord(
+  zone: string,
+  id: string,
+  token: string,
+  options: CloudflareOptions,
+): Promise<void> {
+  await call(`/zones/${zone}/dns_records/${id}`, token, options, 'DELETE');
 }
 
 /** GET /user/tokens/verify: resolves when the token is valid and active. */
