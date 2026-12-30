@@ -40,6 +40,7 @@ describe('DNS records', () => {
       type: 'A',
       name: input.name,
       content: input.targets[0],
+      proxied: true,
       comment: recordComment('abc'),
     });
     expect(writes[1].body).toMatchObject({ type: 'AAAA' });

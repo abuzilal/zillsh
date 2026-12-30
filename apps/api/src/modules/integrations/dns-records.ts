@@ -104,8 +104,8 @@ export async function addRecord(
         type,
         name,
         content,
-        // DNS only: works whatever the zone's SSL mode and the name's depth.
-        proxied: false,
+        // Behind Cloudflare's proxy: the zone's SSL mode must be Full or stricter.
+        proxied: true,
         ttl: 1,
         comment: recordComment(instanceId),
       },
